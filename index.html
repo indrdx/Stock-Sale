@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+
+<html>
+<head>
+<title>Agro Billing Pro</title>
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+body{
+font-family:Arial;
+background:#eef2f7;
+margin:0;
+padding:10px;
+}
+
+h2{text-align:center;color:#2c3e50}
+
+.card{
+background:white;
+padding:12px;
+margin:10px 0;
+border-radius:10px;
+box-shadow:0 2px 8px rgba(0,0,0,0.1);
+}
+
+input,select,button{
+padding:10px;
+margin:5px 0;
+width:100%;
+border-radius:6px;
+border:1px solid #ccc;
+font-size:14px;
+}
+
+button{
+background:#27ae60;
+color:white;
+border:none;
+font-weight:bold;
+}
+
+button:hover{background:#219150}
+
+table{
+width:100%;
+border-collapse:collapse;
+margin-top:10px;
+}
+
+th,td{
+border:1px solid #ddd;
+padding:6px;
+font-size:13px;
+}
+
+th{
+background:#2c3e50;
+color:white;
+}
+
+/* SLIP */
+#slip{
+max-width:350px;
+margin:auto;
+background:white;
+padding:15px;
+border-radius:10px;
+box-shadow:0 0 10px rgba(0,0,0,0.2);
+}
+
+.slip-header{
+text-align:center;
+font-weight:bold;
+font-size:18px;
+margin-bottom:5px;
+color:#2c3e50;
+}
+
+.line{
+display:flex;
+justify-content:space-between;
+font-size:13px;
+margin:2px 0;
+}
+
+hr{margin:6px 0}
+
+.total{
+text-align:right;
+font-size:18px;
+font-weight:bold;
+color:#27ae60;
+}
+
+.footer{
+text-align:center;
+font-size:12px;
+margin-top:10px;
+color:#888;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<h2>🌾 Agro Billing System</h2>
+
+<div class="card">
+<h3>👨‍🌾 Grower Details</h3>
+
+<input placeholder="Village Code" id="vCode">
+<input placeholder="Grower Code" id="gCode">
+<input placeholder="Grower Name" id="gName">
+<input placeholder="Village Name" id="vName">
+<input placeholder="Phone" id="phone">
+
+<select id="circle" onchange="setSupervisor()">
+<option>Bhoobra</option>
+<option>Bijarkhata</option>
+<option>Lohra</option>
+<option>Nankar Rani</option>
+<option>Rahmatganj</option>
+</select>
+
+<input id="supervisor" readonly placeholder="Supervisor">
+
+</div>
+
+<div class="card">
+<h3>💊 Add Items</h3>
+
+<select id="item"></select> <input type="number" id="rate" readonly placeholder="Rate"> <input type="number" id="qty" placeholder="Quantity">
+
+<button onclick="addItem()">➕ Add Item</button>
+
+<table id="itemTable">
+<tr><th>Item</th><th>Qty</th><th>Total</th></tr>
+</table>
+
+<label>
+<input type="checkbox" id="chargeToggle" onchange="updateTotal()">
+Apply 7% Charge
+</label>
+
+<h4>Subtotal: ₹ <span id="subTotal">0</span></h4>
+<h3>Final: ₹ <span id="grandTotal">0</span></h3>
+
+<button onclick="generateSlip()">🧾 Generate Slip</button>
+
+</div>
+
+<!-- SLIP -->
+
+<div id="slip">
+
+<div class="slip-header">AGRO SALE RECEIPT</div>
+
+<div class="line"><span>Date:</span><span id="sDate"></span></div>
+<div class="line"><span>Circle:</span><span id="sCircle"></span></div>
+<div class="line"><span>Supervisor:</span><span id="sSupervisor"></span></div>
+
+<hr>
+
+<div class="line"><span>Grower:</span><span id="sName"></span></div>
+<div class="line"><span>Village:</span><span id="sVillage"></span></div>
+<div class="line"><span>Phone:</span><span id="sPhone"></span></div>
+
+<hr>
+
+<table id="slipItems">
+<tr><th>Item</th><th>Qty</th><th>Total</th></tr>
+</table>
+
+<hr>
+
+<div class="total">₹ <span id="sTotal"></span></div>
+
+<div class="footer">Thank You • Visit Again</div>
+
+</div>
+
+<br>
+<button onclick="window.print()">🖨️ Print</button>
+<button onclick="downloadImage()">📸 Save Image</button>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+<script>
+
+const supervisors={
+"Bhoobra":"Uttam Kumar",
+"Bijarkhata":"Sanjeet Singh",
+"Lohra":"Rahul Pal",
+"Nankar Rani":"Mohd. Shajid",
+"Rahmatganj":"Akash Kumar"
+};
+
+const itemsData={
+"IMIDA":75,"STENOHUME":120,"BIOCURE F":150,"HEXASTOP":65,
+"FENGUARD":40,"VOLIAM":650,"MICROFOOD":255,"ROKET":530,
+"NATERRA":430,"Furadan":550,"NPK":160,"FERTERRA":820,
+"LIGHT TRAP":170,"VIRTACO":980,"ULTIMATE":400,
+"CORAGEN":810,"AGROMINSOL":650,"ANKUS":150
+};
+
+let billItems=[];
+
+function loadItems(){
+for(let i in itemsData){
+let opt=document.createElement("option");
+opt.value=i;
+opt.innerText=i;
+item.appendChild(opt);
+}
+}
+
+function setSupervisor(){
+supervisor.value=supervisors[circle.value];
+}
+
+function setRate(){
+rate.value=itemsData[item.value];
+}
+
+item.addEventListener("change",setRate);
+
+function addItem(){
+let i=item.value;
+let r=itemsData[i];
+let q=Number(qty.value);
+
+if(!q){ alert("Qty daalo"); return; }
+
+let total=r*q;
+
+billItems.push({i,q,total});
+
+itemTable.innerHTML+=`<tr>
+<td>${i}</td>
+<td>${q}</td>
+<td>${total}</td>
+</tr>`;
+
+updateTotal();
+qty.value="";
+}
+
+function updateTotal(){
+let sub=billItems.reduce((a,b)=>a+b.total,0);
+let charge=chargeToggle.checked ? sub*0.07 : 0;
+let final=sub+charge;
+
+subTotal.innerText=sub.toFixed(2);
+grandTotal.innerText=final.toFixed(2);
+}
+
+function generateSlip(){
+
+sDate.innerText=new Date().toLocaleDateString();
+sCircle.innerText=circle.value;
+sSupervisor.innerText=supervisor.value;
+
+sName.innerText=gName.value;
+sVillage.innerText=vName.value;
+sPhone.innerText=phone.value;
+
+slipItems.innerHTML=`<tr><th>Item</th><th>Qty</th><th>Total</th></tr>`;
+
+billItems.forEach(e=>{
+slipItems.innerHTML+=`<tr>
+<td>${e.i}</td>
+<td>${e.q}</td>
+<td>${e.total}</td>
+</tr>`;
+});
+
+sTotal.innerText=grandTotal.innerText;
+
+}
+
+function downloadImage(){
+html2canvas(document.getElementById("slip")).then(canvas=>{
+let link=document.createElement("a");
+link.download="bill.png";
+link.href=canvas.toDataURL();
+link.click();
+});
+}
+
+loadItems();
+setSupervisor();
+setRate();
+
+</script>
+
+</body>
+</html>
